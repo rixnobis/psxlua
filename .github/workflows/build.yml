@@ -14,12 +14,12 @@ jobs:
     container: ghcr.io/grumpycoders/pcsx-redux-build:latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Nugget
         # Checked out rather than vendored: nugget's psyqo-lua consumes psxlua,
         # so a submodule here would close a dependency cycle.
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: pcsx-redux/nugget
           path: nugget
@@ -52,7 +52,7 @@ jobs:
         # pcsx-redux's own CI runs its tests under xvfb-run.
         run: xvfb-run tests/run-luac.sh "$GITHUB_WORKSPACE/squashfs-root/AppRun"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: luac.ps-exe
           path: src/luac.ps-exe
