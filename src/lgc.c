@@ -1151,6 +1151,7 @@ static void incstep (lua_State *L) {
     setpause(g, g->GCestimate);  /* pause until next cycle */
   else {
     debt = (debt / stepmul) * STEPMULADJ;  /* convert 'work units' to Kb */
+    if (debt == 0) debt = -STEPMULADJ;  /* no step at every allocation */
     luaE_setdebt(g, debt);
   }
 }
