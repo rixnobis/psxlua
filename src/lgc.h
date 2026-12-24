@@ -28,8 +28,13 @@
 
 /* how much to allocate before next GC step */
 #if !defined(GCSTEPSIZE)
+#ifdef LUA_TARGET_PSX
+/* ~50 small strings: with 100, one step can take 12 ms on a PS1 */
+#define GCSTEPSIZE	(cast_int(50 * sizeof(TString)))
+#else
 /* ~100 small strings */
 #define GCSTEPSIZE	(cast_int(100 * sizeof(TString)))
+#endif
 #endif
 
 
