@@ -299,7 +299,7 @@ static void reallymarkobject (global_State *g, GCObject *o) {
 */
 static void markmt (global_State *g) {
   int i;
-  for (i=0; i < LUA_NUMTAGS; i++)
+  for (i=0; i <= LUA_NUMTAGS; i++)
     markobject(g, g->mt[i]);
 }
 

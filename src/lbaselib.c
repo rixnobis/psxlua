@@ -186,8 +186,12 @@ static int luaB_collectgarbage (lua_State *L) {
 
 
 static int luaB_type (lua_State *L) {
+  int isfixed;
   luaL_checkany(L, 1);
-  lua_pushstring(L, luaL_typename(L, 1));
+  /* a fixed point number was a table with a `_raw' field once, and scripts tell
+     it from a number by that */
+  lua_tofixedx(L, 1, &isfixed);
+  lua_pushstring(L, isfixed ? "table" : luaL_typename(L, 1));
   return 1;
 }
 

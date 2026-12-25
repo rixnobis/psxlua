@@ -145,7 +145,8 @@ typedef struct global_State {
   TString *memerrmsg;  /* memory-error message */
   TString *strcache[STRCACHE_SIZE];  /* C strings seen by luaS_new, by address */
   TString *tmname[TM_N];  /* array with tag-method names */
-  struct Table *mt[LUA_NUMTAGS];  /* metatables for basic types */
+  TString *rawname;  /* "_raw", the field with the bits of a fixed point number */
+  struct Table *mt[LUA_NUMTAGS + 1];  /* metatables for basic types */
 } global_State;
 
 
@@ -176,6 +177,9 @@ struct lua_State {
   CallInfo base_ci;  /* CallInfo for first level (C calling Lua) */
 };
 
+
+/* index in `mt' of the metatable of a value: fixed point numbers have their own */
+#define mtindex(o)	(ttisfixed(o) ? LUA_NUMTAGS : ttypenv(o))
 
 #define G(L)	(L->l_G)
 

@@ -247,7 +247,8 @@ LUA_API void lua_pushvalue (lua_State *L, int idx) {
 
 LUA_API int lua_type (lua_State *L, int idx) {
   StkId o = index2addr(L, idx);
-  return (isvalid(o) ? ttypenv(o) : LUA_TNONE);
+  /* a fixed point number has no address, so it is no light userdata */
+  return (!isvalid(o) ? LUA_TNONE : ttisfixed(o) ? LUA_TUSERDATA : ttypenv(o));
 }
 
 
@@ -427,7 +428,7 @@ LUA_API void *lua_touserdata (lua_State *L, int idx) {
   StkId o = index2addr(L, idx);
   switch (ttypenv(o)) {
     case LUA_TUSERDATA: return (rawuvalue(o) + 1);
-    case LUA_TLIGHTUSERDATA: return pvalue(o);
+    case LUA_TLIGHTUSERDATA: return ttisfixed(o) ? NULL : pvalue(o);
     default: return NULL;
   }
 }
@@ -581,6 +582,22 @@ LUA_API void lua_pushboolean (lua_State *L, int b) {
 }
 
 
+LUA_API void lua_pushfixed (lua_State *L, int raw) {
+  lua_lock(L);
+  setfixedvalue(L->top, raw);
+  api_incr_top(L);
+  lua_unlock(L);
+}
+
+
+LUA_API int lua_tofixedx (lua_State *L, int idx, int *isfixed) {
+  const TValue *o = index2addr(L, idx);
+  int res = ttisfixed(o);
+  if (isfixed) *isfixed = res;
+  return res ? fixedvalue(o) : 0;
+}
+
+
 LUA_API void lua_pushlightuserdata (lua_State *L, void *p) {
   lua_lock(L);
   setpvalue(L->top, p);
@@ -696,7 +713,7 @@ LUA_API int lua_getmetatable (lua_State *L, int objindex) {
       mt = uvalue(obj)->metatable;
       break;
     default:
-      mt = G(L)->mt[ttypenv(obj)];
+      mt = G(L)->mt[mtindex(obj)];
       break;
   }
   if (mt == NULL)
@@ -838,7 +855,7 @@ LUA_API int lua_setmetatable (lua_State *L, int objindex) {
       break;
     }
     default: {
-      G(L)->mt[ttypenv(obj)] = mt;
+      G(L)->mt[mtindex(obj)] = mt;
       break;
     }
   }
