@@ -933,12 +933,16 @@ static void suffixedexp (LexState *ls, expdesc *v) {
 
 
 static void simpleexp (LexState *ls, expdesc *v) {
-  /* simpleexp -> NUMBER | STRING | NIL | TRUE | FALSE | ... |
+  /* simpleexp -> NUMBER | FIXED | STRING | NIL | TRUE | FALSE | ... |
                   constructor | FUNCTION body | suffixedexp */
   switch (ls->t.token) {
     case TK_NUMBER: {
       init_exp(v, VKNUM, 0);
       v->u.nval = ls->t.seminfo.r;
+      break;
+    }
+    case TK_FIXED: {
+      init_exp(v, VKFIXED, ls->t.seminfo.fixed);
       break;
     }
     case TK_STRING: {

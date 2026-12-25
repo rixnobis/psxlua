@@ -27,7 +27,7 @@ enum RESERVED {
   TK_RETURN, TK_THEN, TK_TRUE, TK_UNTIL, TK_WHILE,
   /* other terminal symbols */
   TK_CONCAT, TK_DOTS, TK_EQ, TK_GE, TK_LE, TK_NE, TK_DBCOLON, TK_EOS,
-  TK_NUMBER, TK_NAME, TK_STRING
+  TK_NUMBER, TK_FIXED, TK_NAME, TK_STRING
 };
 
 /* number of reserved words */
@@ -36,6 +36,7 @@ enum RESERVED {
 
 typedef union {
   lua_Number r;
+  int fixed;  /* bits of a TK_FIXED */
   TString *ts;
 } SemInfo;  /* semantics information */
 

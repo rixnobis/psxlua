@@ -59,9 +59,10 @@
 
 /*
 ** LUA_TLIGHTUSERDATA variant: a fixed point number, with its bits in the value
-** (`b'). It is what lua_pushfixed makes. The VM adds, subtracts, negates and
-** compares two of them, and reads the bits of one as `x._raw'. The rest is in
-** the metatable of the type, which light userdata does not share.
+** (`b'). It is what lua_pushfixed and a numeral like 1.5 make. The VM adds,
+** subtracts, multiplies, negates and compares them, also with numbers, divides
+** them by a number, and reads the bits of one as `x._raw'. The rest is in the
+** metatable of the type, which light userdata does not share.
 */
 #define LUA_TFIXED	(LUA_TLIGHTUSERDATA | (1 << 4))
 

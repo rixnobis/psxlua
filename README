@@ -46,6 +46,11 @@ version of Lua:
 - The interactive debugger has been removed from the `debug` library.
 - Numbers are represented as 32-bits integers, so no floating point numbers
   are available.
+- A numeral with a point in it, `1.1` or `.5`, is a 20.12 fixed point number,
+  the nearest one, up to 524287.9998. It has no exponent and isn't hexadecimal.
+  The VM adds, subtracts, multiplies, negates and compares them, with numbers
+  too, and divides them by a number. The metatable set on one is that of all of
+  them and has to do the rest. nugget's psyqo-lua has it.
 
 The libraries have exactly four required libc-style imports the user has to
 somehow provide: `luaI_sprintf`, `luaI_realloc`, `luaI_free`, `memcpy`.

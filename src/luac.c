@@ -358,6 +358,9 @@ static void PrintConstant(const Proto* f, int i) {
         case LUA_TNUMBER:
             ramsyscall_printf(LUA_NUMBER_FMT, nvalue(o));
             break;
+        case LUA_TLIGHTUSERDATA:
+            ramsyscall_printf("%d/4096", fixedvalue(o));
+            break;
         case LUA_TSTRING:
             PrintString(rawtsvalue(o));
             break;
