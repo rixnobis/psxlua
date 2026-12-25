@@ -95,6 +95,9 @@ static void DumpConstants(const Proto* f, DumpState* D)
    case LUA_TNUMBER:
 	DumpNumber(nvalue(o),D);
 	break;
+   case LUA_TLIGHTUSERDATA:  /* as a constant, always a fixed point number */
+	DumpInt(fixedvalue(o),D);
+	break;
    case LUA_TSTRING:
 	DumpString(rawtsvalue(o),D);
 	break;

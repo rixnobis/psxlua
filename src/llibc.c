@@ -130,6 +130,33 @@ static int digitval(unsigned char c) {
 }
 
 /*
+** The bits of `12.34' as a 20.12 fixed point number, the nearest there is, a
+** half away from zero. Digits with one dot in or around them and nothing else:
+** no sign, no spaces. Returns 0 for anything else, and past 524287.9998.
+*/
+int luaA_strtofixed(const char *s, int *raw) {
+  const char *dot;
+  unsigned int r = 0, frac = 0;
+  int digits = 0;
+  for (; *s >= '0' && *s <= '9'; s++, digits++) {
+    r = r * 10 + (*s - '0');
+    if (r > 0x7ffff) return 0;
+  }
+  if (*s != '.') return 0;
+  dot = s++;
+  for (; *s >= '0' && *s <= '9'; s++) digits++;
+  if (*s != 0 || digits == 0) return 0;
+  /* from the last digit to the first, the whole part of `0.ddd * 8192': what a
+     division drops never reaches the next one, so there is no error to add up */
+  while (--s != dot) frac = ((*s - '0') * 8192 + frac) / 10;
+  r = r * 4096 + (frac + 1) / 2;
+  if (r > 0x7fffffff) return 0;
+  *raw = (int)r;
+  return 1;
+}
+
+
+/*
 ** Same contract as strtol: *endptr is set on every return, and points at
 ** nptr when no digit was read.
 */

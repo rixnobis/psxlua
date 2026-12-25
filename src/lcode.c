@@ -341,6 +341,13 @@ int luaK_numberK (FuncState *fs, lua_Number r) {
 }
 
 
+static int fixedK (FuncState *fs, int raw) {
+  TValue o;
+  setfixedvalue(&o, raw);
+  return addk(fs, &o, &o);
+}
+
+
 static int boolK (FuncState *fs, int b) {
   TValue o;
   setbvalue(&o, b);
@@ -436,6 +443,10 @@ static void discharge2reg (FuncState *fs, expdesc *e, int reg) {
     }
     case VKNUM: {
       luaK_codek(fs, reg, luaK_numberK(fs, e->u.nval));
+      break;
+    }
+    case VKFIXED: {
+      luaK_codek(fs, reg, fixedK(fs, e->u.info));
       break;
     }
     case VRELOCABLE: {
@@ -539,8 +550,10 @@ int luaK_exp2RK (FuncState *fs, expdesc *e) {
       }
       else break;
     }
-    case VKNUM: {
-      e->u.info = luaK_numberK(fs, e->u.nval);
+    case VKNUM:
+    case VKFIXED: {
+      e->u.info = (e->k == VKNUM) ? luaK_numberK(fs, e->u.nval)
+                                  : fixedK(fs, e->u.info);
       e->k = VK;
       /* go through */
     }
@@ -628,7 +641,7 @@ void luaK_goiftrue (FuncState *fs, expdesc *e) {
       pc = e->u.info;
       break;
     }
-    case VK: case VKNUM: case VTRUE: {
+    case VK: case VKNUM: case VKFIXED: case VTRUE: {
       pc = NO_JUMP;  /* always true; do nothing */
       break;
     }
@@ -673,7 +686,7 @@ static void codenot (FuncState *fs, expdesc *e) {
       e->k = VTRUE;
       break;
     }
-    case VK: case VKNUM: case VTRUE: {
+    case VK: case VKNUM: case VKFIXED: case VTRUE: {
       e->k = VFALSE;
       break;
     }
@@ -767,6 +780,8 @@ void luaK_prefix (FuncState *fs, UnOpr op, expdesc *e, int line) {
     case OPR_MINUS: {
       if (isnumeral(e))  /* minus constant? */
         e->u.nval = luai_numunm(NULL, e->u.nval);  /* fold it */
+      else if (e->k == VKFIXED && !hasjumps(e))
+        e->u.info = -e->u.info;  /* never the lowest: numerals are positive */
       else {
         luaK_exp2anyreg(fs, e);
         codearith(fs, OP_UNM, e, &e2, line);

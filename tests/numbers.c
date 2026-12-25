@@ -1,7 +1,7 @@
 /*
  * Host checks for the integer number primitives: luai_numpow (constant
- * folding and OP_POW), luaA_strtol (lexer numerals and tonumber) and
- * lua_number2str (tostring).
+ * folding and OP_POW), luaA_strtol (lexer numerals and tonumber),
+ * luaA_strtofixed (numerals with a point) and lua_number2str (tostring).
  *
  *   cc -I src -o numbers tests/numbers.c && ./numbers
  */
@@ -31,6 +31,29 @@ static void strtol_case(const char *s, int base, long expected, int consumed) {
     printf("FAIL strtol(\"%s\", %d) = %ld, end +%ld, expected %ld, end +%d\n",
            s, base, got, (long)(end - s), expected, consumed);
     failures++;
+  }
+}
+
+static void tofixed_case(const char *s, int expected) {
+  int got = -1;
+  if (!luaA_strtofixed(s, &got)) got = -1;
+  if (got != expected) {
+    printf("FAIL strtofixed(\"%s\") = %d, expected %d\n", s, got, expected);
+    failures++;
+  }
+}
+
+/* against exact arithmetic: every fraction of up to 5 digits */
+static void tofixed_all(void) {
+  long scale = 1, i;
+  int digits;
+  for (digits = 1; digits <= 5; digits++) {
+    scale *= 10;
+    for (i = 0; i < scale; i++) {
+      char s[32];
+      sprintf(s, "7.%0*ld", digits, i);
+      tofixed_case(s, (int)(7 * 4096 + (i * 8192 + scale) / (2 * scale)));
+    }
   }
 }
 
@@ -76,6 +99,31 @@ int main(void) {
   strtol_case("17", 0, 17, 2);
   strtol_case("z", 36, 35, 1);
   strtol_case("1", 1, 0, 0);
+
+  tofixed_all();
+  tofixed_case("1.1", 4506);
+  tofixed_case("1.0", 4096);
+  tofixed_case("1.", 4096);
+  tofixed_case(".5", 2048);
+  tofixed_case("0.0", 0);
+  tofixed_case("007.25", 29696);
+  tofixed_case("0.0001220703125", 1); /* half a bit */
+  tofixed_case("0.00012207031249999999999", 0);
+  tofixed_case("0.99987792968749999999999", 4095);
+  tofixed_case("0.9998779296875", 4096);
+  tofixed_case("524287.999", 2147483644);
+  tofixed_case("524287.9998", 2147483647);
+  tofixed_case("524287.9999", -1); /* rounds to 524288 */
+  tofixed_case("524288.0", -1);
+  tofixed_case("99999999999999999999.0", -1);
+  tofixed_case("", -1);
+  tofixed_case(".", -1);
+  tofixed_case("1", -1);
+  tofixed_case("1.2.3", -1);
+  tofixed_case("1..2", -1);
+  tofixed_case("1.5e3", -1);
+  tofixed_case("0x1.8", -1);
+  tofixed_case("-1.5", -1);
 
   number2str_case(0);
   number2str_case(7);

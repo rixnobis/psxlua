@@ -114,6 +114,13 @@ static void LoadConstants(LoadState* S, Proto* f)
    case LUA_TNUMBER:
 	setnvalue(o,LoadNumber(S));
 	break;
+   case LUA_TLIGHTUSERDATA:
+   {
+	int raw;
+	LoadVar(S,raw);
+	setfixedvalue(o,raw);
+	break;
+   }
    case LUA_TSTRING:
 	setsvalue2n(S->L,o,LoadString(S));
 	break;

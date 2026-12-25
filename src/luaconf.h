@@ -436,6 +436,7 @@ long lua_number2str(char *s, long n);
 */
 
 long int luaA_strtol(const char *nptr, char **endptr, int base);
+int luaA_strtofixed(const char *s, int *raw);
 
 #define lua_str2number(s,p)	luaA_strtol((s), (p), 10)
 
