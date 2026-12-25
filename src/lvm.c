@@ -232,12 +232,32 @@ static int l_strcmp (const TString *ls, const TString *rs) {
 }
 
 
+/*
+** the bits of two operands of which at least one is a fixed point number and
+** the other may be a number. That one wraps past what a fixed point number has.
+*/
+static int fixedpair (const TValue *l, const TValue *r, int *x, int *y) {
+  if (ttisfixed(l)) {
+    *x = fixedvalue(l);
+    if (ttisfixed(r)) *y = fixedvalue(r);
+    else if (ttisnumber(r)) *y = cast_int(cast(unsigned int, nvalue(r)) << 12);
+    else return 0;
+    return 1;
+  }
+  if (!ttisfixed(r) || !ttisnumber(l)) return 0;
+  *x = cast_int(cast(unsigned int, nvalue(l)) << 12);
+  *y = fixedvalue(r);
+  return 1;
+}
+
+
 int luaV_lessthan (lua_State *L, const TValue *l, const TValue *r) {
+  int x, y;
   int res;
   if (ttisnumber(l) && ttisnumber(r))
     return luai_numlt(L, nvalue(l), nvalue(r));
-  else if (ttisfixed(l) && ttisfixed(r))
-    return fixedvalue(l) < fixedvalue(r);
+  else if (fixedpair(l, r, &x, &y))
+    return x < y;
   else if (ttisstring(l) && ttisstring(r))
     return l_strcmp(rawtsvalue(l), rawtsvalue(r)) < 0;
   else if ((res = call_orderTM(L, l, r, TM_LT)) < 0)
@@ -247,11 +267,12 @@ int luaV_lessthan (lua_State *L, const TValue *l, const TValue *r) {
 
 
 int luaV_lessequal (lua_State *L, const TValue *l, const TValue *r) {
+  int x, y;
   int res;
   if (ttisnumber(l) && ttisnumber(r))
     return luai_numle(L, nvalue(l), nvalue(r));
-  else if (ttisfixed(l) && ttisfixed(r))
-    return fixedvalue(l) <= fixedvalue(r);
+  else if (fixedpair(l, r, &x, &y))
+    return x <= y;
   else if (ttisstring(l) && ttisstring(r))
     return l_strcmp(rawtsvalue(l), rawtsvalue(r)) <= 0;
   else if ((res = call_orderTM(L, l, r, TM_LE)) >= 0)  /* first try `le' */
@@ -366,20 +387,46 @@ void luaV_objlen (lua_State *L, StkId ra, const TValue *rb) {
 }
 
 
+/*
+** what takes no more than a few instructions with fixed point numbers. The rest,
+** errors too, is for the metamethods, and 0 is returned.
+*/
+static int fixedarith (StkId ra, const TValue *rb, const TValue *rc, TMS op) {
+  int x, y;
+  unsigned int res;
+  if (!fixedpair(rb, rc, &x, &y)) return 0;
+  switch (op) {
+    case TM_ADD: res = cast(unsigned int, x) + cast(unsigned int, y); break;
+    case TM_SUB: res = cast(unsigned int, x) - cast(unsigned int, y); break;
+    case TM_UNM: res = 0u - cast(unsigned int, x); break;
+    case TM_MUL: {
+      if (ttisfixed(rb) && ttisfixed(rc))
+        res = cast(unsigned int, cast(long long, x) * y / 4096);
+      else if (ttisfixed(rb))
+        res = cast(unsigned int, x) * cast(unsigned int, nvalue(rc));
+      else
+        res = cast(unsigned int, nvalue(rb)) * cast(unsigned int, y);
+      break;
+    }
+    case TM_DIV: {
+      lua_Number n;
+      if (!ttisnumber(rc) || (n = nvalue(rc)) == 0) return 0;
+      /* the lowest number divided by -1 is itself */
+      res = (n == -1) ? 0u - cast(unsigned int, x) : cast(unsigned int, x / n);
+      break;
+    }
+    default: return 0;
+  }
+  setfixedvalue(ra, cast_int(res));
+  return 1;
+}
+
+
 void luaV_arith (lua_State *L, StkId ra, const TValue *rb,
                  const TValue *rc, TMS op) {
   TValue tempb, tempc;
   const TValue *b, *c;
-  /* the sum of two fixed point numbers is that of their bits, wherever the
-     point is. A product or a number depends on that, so has a metamethod. */
-  if (ttisfixed(rb) && ttisfixed(rc) &&
-      (op == TM_ADD || op == TM_SUB || op == TM_UNM)) {
-    unsigned int x = cast(unsigned int, fixedvalue(rb));
-    unsigned int y = cast(unsigned int, fixedvalue(rc));
-    x = (op == TM_ADD) ? x + y : (op == TM_SUB) ? x - y : 0u - x;
-    setfixedvalue(ra, cast_int(x));
-    return;
-  }
+  if (fixedarith(ra, rb, rc, op)) return;
   if ((b = luaV_tonumber(rb, &tempb)) != NULL &&
       (c = luaV_tonumber(rc, &tempc)) != NULL) {
     lua_Number res = luaO_arith(op - TM_ADD + LUA_OPADD, nvalue(b), nvalue(c));
