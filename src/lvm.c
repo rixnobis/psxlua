@@ -120,6 +120,11 @@ void luaV_gettable (lua_State *L, const TValue *t, TValue *key, StkId val) {
       }
       /* else will try the tag method */
     }
+    else if (ttisfixed(t) && ttisshrstring(key) &&
+             eqshrstr(rawtsvalue(key), G(L)->rawname)) {
+      setnvalue(val, cast_num(fixedvalue(t)));  /* `x._raw' is its bits */
+      return;
+    }
     else if (ttisnil(tm = luaT_gettmbyobj(L, t, TM_INDEX)))
       luaG_typeerror(L, t, "index");
     if (ttisfunction(tm)) {
@@ -231,6 +236,8 @@ int luaV_lessthan (lua_State *L, const TValue *l, const TValue *r) {
   int res;
   if (ttisnumber(l) && ttisnumber(r))
     return luai_numlt(L, nvalue(l), nvalue(r));
+  else if (ttisfixed(l) && ttisfixed(r))
+    return fixedvalue(l) < fixedvalue(r);
   else if (ttisstring(l) && ttisstring(r))
     return l_strcmp(rawtsvalue(l), rawtsvalue(r)) < 0;
   else if ((res = call_orderTM(L, l, r, TM_LT)) < 0)
@@ -243,6 +250,8 @@ int luaV_lessequal (lua_State *L, const TValue *l, const TValue *r) {
   int res;
   if (ttisnumber(l) && ttisnumber(r))
     return luai_numle(L, nvalue(l), nvalue(r));
+  else if (ttisfixed(l) && ttisfixed(r))
+    return fixedvalue(l) <= fixedvalue(r);
   else if (ttisstring(l) && ttisstring(r))
     return l_strcmp(rawtsvalue(l), rawtsvalue(r)) <= 0;
   else if ((res = call_orderTM(L, l, r, TM_LE)) >= 0)  /* first try `le' */
@@ -264,6 +273,7 @@ int luaV_equalobj_ (lua_State *L, const TValue *t1, const TValue *t2) {
     case LUA_TNUMBER: return luai_numeq(nvalue(t1), nvalue(t2));
     case LUA_TBOOLEAN: return bvalue(t1) == bvalue(t2);  /* true must be 1 !! */
     case LUA_TLIGHTUSERDATA: return pvalue(t1) == pvalue(t2);
+    case LUA_TFIXED: return fixedvalue(t1) == fixedvalue(t2);
     case LUA_TLCF: return fvalue(t1) == fvalue(t2);
     case LUA_TSHRSTR: return eqshrstr(rawtsvalue(t1), rawtsvalue(t2));
     case LUA_TLNGSTR: return luaS_eqlngstr(rawtsvalue(t1), rawtsvalue(t2));
@@ -360,6 +370,16 @@ void luaV_arith (lua_State *L, StkId ra, const TValue *rb,
                  const TValue *rc, TMS op) {
   TValue tempb, tempc;
   const TValue *b, *c;
+  /* the sum of two fixed point numbers is that of their bits, wherever the
+     point is. A product or a number depends on that, so has a metamethod. */
+  if (ttisfixed(rb) && ttisfixed(rc) &&
+      (op == TM_ADD || op == TM_SUB || op == TM_UNM)) {
+    unsigned int x = cast(unsigned int, fixedvalue(rb));
+    unsigned int y = cast(unsigned int, fixedvalue(rc));
+    x = (op == TM_ADD) ? x + y : (op == TM_SUB) ? x - y : 0u - x;
+    setfixedvalue(ra, cast_int(x));
+    return;
+  }
   if ((b = luaV_tonumber(rb, &tempb)) != NULL &&
       (c = luaV_tonumber(rc, &tempc)) != NULL) {
     lua_Number res = luaO_arith(op - TM_ADD + LUA_OPADD, nvalue(b), nvalue(c));

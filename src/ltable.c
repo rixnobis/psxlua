@@ -110,6 +110,8 @@ static Node *mainposition (const Table *t, const TValue *key) {
       return hashboolean(t, bvalue(key));
     case LUA_TLIGHTUSERDATA:
       return hashpointer(t, pvalue(key));
+    case LUA_TFIXED:
+      return hashmod(t, cast(unsigned int, fixedvalue(key)));
     case LUA_TLCF:
       return hashpointer(t, fvalue(key));
     default:
