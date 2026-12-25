@@ -71,7 +71,7 @@ typedef struct CallInfo {
   StkId	top;  /* top for this function */
   struct CallInfo *previous, *next;  /* dynamic call link */
   short nresults;  /* expected number of results from this function */
-  lu_byte callstatus;
+  unsigned short callstatus;
   ptrdiff_t extra;
   union {
     struct {  /* only for Lua functions */
@@ -101,6 +101,7 @@ typedef struct CallInfo {
 #define CIST_STAT	(1<<5)	/* call has an error status (pcall) */
 #define CIST_TAIL	(1<<6)	/* call was tail called */
 #define CIST_HOOKYIELD	(1<<7)	/* last hook called yielded */
+#define CIST_LEQ	(1<<8)	/* using __lt for __le */
 
 
 #define isLua(ci)	((ci)->callstatus & CIST_LUA)
