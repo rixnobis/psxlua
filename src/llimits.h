@@ -139,6 +139,16 @@ typedef lu_int32 Instruction;
 
 
 
+/*
+** entries (a power of 2) in the cache of the strings passed to luaS_new.
+** The index is the address of the C string, so that a literal is found again
+** without computing its hash.
+*/
+#if !defined(STRCACHE_SIZE)
+#define STRCACHE_SIZE	64
+#endif
+
+
 /* minimum size for the string table (must be power of 2) */
 #if !defined(MINSTRTABSIZE)
 #define MINSTRTABSIZE	32

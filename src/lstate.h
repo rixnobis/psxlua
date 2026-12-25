@@ -143,6 +143,7 @@ typedef struct global_State {
   struct lua_State *mainthread;
   const lua_Number *version;  /* pointer to version number */
   TString *memerrmsg;  /* memory-error message */
+  TString *strcache[STRCACHE_SIZE];  /* C strings seen by luaS_new, by address */
   TString *tmname[TM_N];  /* array with tag-method names */
   struct Table *mt[LUA_NUMTAGS];  /* metatables for basic types */
 } global_State;

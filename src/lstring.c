@@ -164,10 +164,36 @@ TString *luaS_newlstr (lua_State *L, const char *str, size_t l) {
 
 
 /*
-** new zero-terminated string
+** fill the cache with a string that is never collected
+*/
+void luaS_initcache (global_State *g) {
+  int i;
+  for (i = 0; i < STRCACHE_SIZE; i++)
+    g->strcache[i] = g->memerrmsg;
+}
+
+
+/*
+** forget the cached strings which are about to be collected
+*/
+void luaS_clearcache (global_State *g) {
+  int i;
+  for (i = 0; i < STRCACHE_SIZE; i++) {
+    if (iswhite(obj2gco(g->strcache[i])))
+      g->strcache[i] = g->memerrmsg;
+  }
+}
+
+
+/*
+** new zero-terminated string. The memory at an address can hold another string
+** later, so the text is compared; that still costs less than its hash.
 */
 TString *luaS_new (lua_State *L, const char *str) {
-  return luaS_newlstr(L, str, luaA_strlen(str));
+  TString **p = &G(L)->strcache[(IntPoint(str) >> 2) & (STRCACHE_SIZE - 1)];
+  if (luaA_strcmp(str, getstr(*p)) == 0)
+    return *p;
+  return *p = luaS_newlstr(L, str, luaA_strlen(str));
 }
 
 
