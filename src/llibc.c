@@ -184,16 +184,17 @@ long lua_number2str(char *s, long n) {
     return 1;
   }
   long r = 0;
+  unsigned long u = n;
   if (n < 0) {
-    n = -n;
+    u = 0 - u;  /* the lowest number has no positive one in a long */
     *s++ = '-';
     r++;
   }
   char out[32];
   char *ptr = out;
-  while (n) {
-    long digit = n % 10;
-    n /= 10;
+  while (u) {
+    long digit = u % 10;
+    u /= 10;
     *ptr++ = digit + '0';
   }
   while (ptr != out) {

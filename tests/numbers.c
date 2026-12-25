@@ -1,6 +1,7 @@
 /*
  * Host checks for the integer number primitives: luai_numpow (constant
- * folding and OP_POW) and luaA_strtol (lexer numerals and tonumber).
+ * folding and OP_POW), luaA_strtol (lexer numerals and tonumber) and
+ * lua_number2str (tostring).
  *
  *   cc -I src -o numbers tests/numbers.c && ./numbers
  */
@@ -9,6 +10,7 @@
 #include "luaconf.h"
 #include "llibc.c"
 
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -28,6 +30,16 @@ static void strtol_case(const char *s, int base, long expected, int consumed) {
   if ((got != expected) || (end != s + consumed)) {
     printf("FAIL strtol(\"%s\", %d) = %ld, end +%ld, expected %ld, end +%d\n",
            s, base, got, (long)(end - s), expected, consumed);
+    failures++;
+  }
+}
+
+static void number2str_case(long n) {
+  char got[64], want[64];
+  long len = lua_number2str(got, n);
+  sprintf(want, "%ld", n);
+  if (strcmp(got, want) != 0 || len != (long)strlen(want)) {
+    printf("lua_number2str(%ld) = \"%s\", %ld\n", n, got, len);
     failures++;
   }
 }
@@ -64,6 +76,12 @@ int main(void) {
   strtol_case("17", 0, 17, 2);
   strtol_case("z", 36, 35, 1);
   strtol_case("1", 1, 0, 0);
+
+  number2str_case(0);
+  number2str_case(7);
+  number2str_case(-10);
+  number2str_case(LONG_MAX);
+  number2str_case(LONG_MIN);
 
   if (failures) {
     printf("%d failure(s)\n", failures);
