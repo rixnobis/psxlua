@@ -6,3 +6,4 @@ lua
 *.elf
 *.map
 *.dep
+.cache/
