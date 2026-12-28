@@ -1,0 +1,4 @@
+-DLUA_COMPAT_ALL
+-DLUA_TARGET_PSX
+-Isrc
+-I../..

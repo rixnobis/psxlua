@@ -1,0 +1,5 @@
+# compile_flags.txt has the flags of the library for the PlayStation. These run on the PC.
+If:
+  PathMatch: (src/lua\.c|tests/.*)
+CompileFlags:
+  Remove: [-DLUA_TARGET_PSX]
